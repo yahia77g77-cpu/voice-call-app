@@ -1,0 +1,14 @@
+{
+  "name": "voice-call-app",
+  "version": "1.0.0",
+  "description": "تطبيق اتصال صوتي عالي الجودة بين شخصين",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.4"
+  }
+}
