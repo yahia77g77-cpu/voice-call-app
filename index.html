@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>VoiceConnect - اتصال صوتي</title>
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#6366f1">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.json">
+  
+  <!-- iOS PWA Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="VoiceConnect">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-192.svg">
+  <link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-192.svg">
+  
+  <!-- Preconnect -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --primary-dark: #4f46e5;
+      --accent: #a78bfa;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg-dark: #0a0a1a;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.08);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: rgba(255, 255, 255, 0.08);
+      --glass: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --radius-full: 9999px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Tajawal', 'Segoe UI', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* Animated Background */
+    .bg-animation {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-animation .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.3;
+      animation: float 20s ease-in-out infinite;
+    }
+
+    .bg-animation .orb:nth-child(1) {
+      width: 400px;
+      height: 400px;
+      background: var(--primary);
+      top: -100px;
+      right: -100px;
+      animation-delay: 0s;
+    }
+
+    .bg-animation .orb:nth-child(2) {
+      width: 300px;
+      height: 300px;
+      background: #8b5cf6;
+      bottom: -50px;
+      left: -50px;
+      animation-delay: -7s;
+    }
+
+    .bg-animation .orb:nth-child(3) {
+      width: 200px;
+      height: 200px;
+      background: #ec4899;
+      top: 50%;
+      left: 50%;
+      animation-delay: -14s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(30px, -30px) scale(1.1); }
+      50% { transform: translate(-20px, 20px) scale(0.9); }
+      75% { transform: translate(15px, 15px) scale(1.05); }
+    }
+
+    /* Container */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      padding: 30px 0 20px;
+    }
+
+    .app-logo {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      border-radius: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
+      position: relative;
+    }
+
+    .app-logo::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 27px;
+      background: linear-gradient(135deg, var(--primary-light), #c084fc);
+      z-index: -1;
+      opacity: 0.4;
+    }
+
+    .app-title {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, var(--primary-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .app-subtitle {
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    /* Glass Card */
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(255,255,255,0.1), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .btn:active::after {
+      opacity: 1;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(99, 102, 241, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 12px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-primary);
+    }
+
+    .btn-sm {
+      padding: 10px 20px;
+      font-size: 14px;
+      width: auto;
+      border-radius: var(--radius-full);
+    }
+
+    /* Input */
+    .input-group {
+      margin: 16px 0;
+    }
+
+    .modern-input {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 10px;
+      font-weight: 700;
+      outline: none;
+      transition: all 0.3s;
+      text-transform: uppercase;
+    }
+
+    .modern-input::placeholder {
+      letter-spacing: 2px;
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .modern-input:focus {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.05);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      margin: 20px 0;
+      gap: 16px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider span {
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* Room Code Display */
+    .room-code-card {
+      text-align: center;
+      padding: 28px 24px;
+    }
+
+    .room-code-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+
+    .room-code-value {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: 12px;
+      background: linear-gradient(135deg, var(--primary-light), #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+      user-select: all;
+    }
+
+    .code-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .code-action-btn {
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--primary-light);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      padding: 10px 20px;
+      border-radius: var(--radius-full);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .code-action-btn:hover {
+      background: rgba(99, 102, 241, 0.2);
+    }
+
+    /* Share Link */
+    .share-link-box {
+      background: rgba(99, 102, 241, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.15);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--primary-light);
+      word-break: break-all;
+      line-height: 1.6;
+      direction: ltr;
+      text-align: center;
+    }
+
+    /* Waiting Animation */
+    .waiting-visual {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 30px 0;
+    }
+
+    .pulse-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .pulse-circle::before,
+    .pulse-circle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      animation: ripple 2s ease-out infinite;
+    }
+
+    .pulse-circle::after {
+      animation-delay: 1s;
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+
+    .pulse-circle .pulse-icon {
+      font-size: 44px;
+      animation: pulse-beat 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-beat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .waiting-label {
+      color: var(--text-secondary);
+      font-size: 16px;
+      margin-top: 24px;
+      font-weight: 500;
+    }
+
+    .waiting-dots::after {
+      content: '';
+      animation: dots 1.5s infinite;
+    }
+
+    @keyframes dots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+    }
+
+    /* ========== Call Screen ========== */
+    .call-screen-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 0;
+    }
+
+    .call-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--success);
+      margin-bottom: 20px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .call-timer-display {
+      font-size: 56px;
+      font-weight: 300;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 8px;
+      letter-spacing: 4px;
+    }
+
+    /* Audio Visualizer */
+    .visualizer-container {
+      width: 240px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      margin: 24px 0 20px;
+      padding: 16px;
+      background: var(--glass);
+      border-radius: var(--radius);
+      border: 1px solid var(--glass-border);
+    }
+
+    .viz-bar {
+      width: 5px;
+      min-height: 6px;
+      background: linear-gradient(to top, var(--primary), var(--accent));
+      border-radius: 3px;
+      transition: height 0.08s ease;
+    }
+
+    .peer-muted-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      margin-bottom: 16px;
+    }
+
+    /* Call Controls */
+    .call-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      margin-top: auto;
+      padding: 24px 0 16px;
+    }
+
+    .ctrl-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.9);
+    }
+
+    .ctrl-btn-default {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ctrl-btn-default:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .ctrl-btn-default.active-state {
+      background: rgba(99, 102, 241, 0.2);
+      color: var(--primary-light);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .ctrl-btn-default.muted-state {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    .ctrl-btn-end {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--danger), #dc2626);
+      color: #fff;
+      font-size: 30px;
+      box-shadow: 0 4px 24px rgba(239, 68, 68, 0.35);
+      border: none;
+    }
+
+    .ctrl-btn-end:hover {
+      box-shadow: 0 8px 30px rgba(239, 68, 68, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .ctrl-btn-end:active {
+      transform: scale(0.9);
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Quality Indicator */
+    .quality-badge {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: 12px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--success);
+      z-index: 10;
+      border: 1px solid rgba(34, 197, 94, 0.2);
+    }
+
+    .quality-bars-icon {
+      display: flex;
+      gap: 2px;
+      align-items: flex-end;
+    }
+
+    .quality-bars-icon span {
+      width: 3px;
+      background: var(--success);
+      border-radius: 2px;
+    }
+
+    /* Toast */
+    .toast-notification {
+      position: fixed;
+      bottom: calc(30px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(15, 15, 35, 0.95);
+      backdrop-filter: blur(20px);
+      color: #fff;
+      padding: 14px 28px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 100;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .toast-notification.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Install Banner */
+    .install-banner {
+      display: none;
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.95), rgba(139, 92, 246, 0.95));
+      backdrop-filter: blur(20px);
+      border-radius: var(--radius);
+      padding: 20px;
+      z-index: 50;
+      box-shadow: 0 12px 40px rgba(99, 102, 241, 0.4);
+      animation: slideUp 0.5s ease;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .install-banner-content {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .install-banner-icon {
+      font-size: 32px;
+      flex-shrink: 0;
+    }
+
+    .install-banner-text h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .install-banner-text p {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .install-banner-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .install-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s;
+    }
+
+    .install-btn-accept {
+      background: #fff;
+      color: var(--primary-dark);
+    }
+
+    .install-btn-dismiss {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    /* iOS Install Guide */
+    .ios-install-guide {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .ios-guide-card {
+      background: var(--bg-dark);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 30px 24px;
+      text-align: center;
+      max-width: 360px;
+    }
+
+    .ios-guide-card h3 {
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+
+    .ios-guide-card .step {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .ios-guide-card .step:last-of-type {
+      border-bottom: none;
+    }
+
+    .ios-guide-card .step-num {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .ios-guide-card .step-text {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+    /* Mobile optimizations */
+    @media (max-height: 700px) {
+      .app-header { padding: 16px 0 12px; }
+      .app-logo { width: 60px; height: 60px; font-size: 28px; border-radius: 18px; }
+      .app-title { font-size: 26px; }
+      .call-timer-display { font-size: 44px; }
+      .visualizer-container { height: 60px; margin: 16px 0; }
+    }
+
+    @media (max-width: 380px) {
+      .app-container { padding: 12px; }
+      .glass-card { padding: 18px; }
+      .room-code-value { font-size: 36px; letter-spacing: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-animation">
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+  </div>
+
+  <!-- Quality Indicator -->
+  <div class="quality-badge" id="qualityIndicator">
+    <div class="quality-bars-icon">
+      <span style="height:5px"></span>
+      <span style="height:9px"></span>
+      <span style="height:13px"></span>
+      <span style="height:17px"></span>
+    </div>
+    <span id="qualityText">HD</span>
+  </div>
+
+  <div class="app-container">
+
+    <!-- ============ Screen 1: Join/Create ============ -->
+    <div class="screen active" id="joinScreen">
+      <div class="app-header">
+        <div class="app-logo">🎙️</div>
+        <h1 class="app-title">VoiceConnect</h1>
+        <p class="app-subtitle">اتصال صوتي مشفّر بجودة عالية</p>
+      </div>
+
+      <div class="glass-card">
+        <button class="btn btn-primary" id="createRoomBtn">
+          <span>✨</span>
+          إنشاء غرفة جديدة
+        </button>
+
+        <div class="divider"><span>أو انضم لغرفة</span></div>
+
+        <div class="input-group">
+          <input type="text" class="modern-input" id="roomCodeInput" placeholder="أدخل الكود" maxlength="6" autocomplete="off">
+        </div>
+
+        <button class="btn btn-secondary" id="joinRoomBtn">
+          <span>🔗</span>
+          انضمام
+        </button>
+      </div>
+
+      <button class="btn btn-ghost btn-sm" id="showInstallBtn" style="display:none; margin: 0 auto;">
+        📲 تثبيت كتطبيق
+      </button>
+    </div>
+
+    <!-- ============ Screen 2: Waiting ============ -->
+    <div class="screen" id="waitingScreen">
+      <div class="app-header">
+        <div class="app-logo">📞</div>
+        <h1 class="app-title">في انتظار صديقك</h1>
+        <p class="app-subtitle">شارك الكود ليتمكن من الانضمام</p>
+      </div>
+
+      <div class="glass-card room-code-card">
+        <div class="room-code-label">كود الغرفة</div>
+        <div class="room-code-value" id="displayRoomCode">------</div>
+        <div class="code-actions">
+          <button class="code-action-btn" id="copyCodeBtn">📋 نسخ الكود</button>
+          <button class="code-action-btn" id="shareBtn">📤 مشاركة</button>
+        </div>
+        <div class="share-link-box" id="shareLink"></div>
+        <button class="code-action-btn" id="copyLinkBtn" style="margin: 10px auto 0;">🔗 نسخ الرابط</button>
+      </div>
+
+      <div class="waiting-visual">
+        <div class="pulse-circle">
+          <span class="pulse-icon">📞</span>
+        </div>
+        <p class="waiting-label">جارٍ الانتظار<span class="waiting-dots"></span></p>
+      </div>
+
+      <button class="btn btn-secondary" id="cancelWaitBtn">
+        ↩️ رجوع
+      </button>
+    </div>
+
+    <!-- ============ Screen 3: Active Call ============ -->
+    <div class="screen" id="callScreen">
+      <div class="call-screen-inner">
+        <div class="call-status-badge">
+          <span class="status-dot"></span>
+          متصل الآن
+        </div>
+
+        <div class="call-timer-display" id="callTimer">00:00</div>
+
+        <div class="visualizer-container" id="audioVisualizer">
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+          <div class="viz-bar"></div>
+        </div>
+
+        <div class="peer-muted-badge" id="peerMutedIndicator">
+          🔇 الطرف الآخر كتم الميكروفون
+        </div>
+
+        <div class="call-controls-bar">
+          <div class="ctrl-group">
+            <button class="ctrl-btn ctrl-btn-default" id="muteBtn" title="كتم الصوت">🎤</button>
+            <span class="ctrl-label">الميكروفون</span>
+          </div>
+          <div class="ctrl-group">
+            <button class="ctrl-btn ctrl-btn-end" id="endCallBtn" title="إنهاء المكالمة">📞</button>
+            <span class="ctrl-label">إنهاء</span>
+          </div>
+          <div class="ctrl-group">
+            <button class="ctrl-btn ctrl-btn-default active-state" id="speakerBtn" title="مكبر الصوت">🔊</button>
+            <span class="ctrl-label">السماعة</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-notification" id="toast"></div>
+
+  <!-- Install Banner (Android) -->
+  <div class="install-banner" id="installBanner">
+    <div class="install-banner-content">
+      <span class="install-banner-icon">📲</span>
+      <div class="install-banner-text">
+        <h3>ثبّت التطبيق</h3>
+        <p>احصل على تجربة أفضل كتطبيق مستقل</p>
+      </div>
+    </div>
+    <div class="install-banner-actions">
+      <button class="install-btn install-btn-accept" id="installAcceptBtn">تثبيت الآن</button>
+      <button class="install-btn install-btn-dismiss" id="installDismissBtn">لاحقاً</button>
+    </div>
+  </div>
+
+  <!-- iOS Install Guide -->
+  <div class="ios-install-guide" id="iosInstallGuide">
+    <div class="ios-guide-card">
+      <h3>📲 تثبيت التطبيق على iPhone</h3>
+      <div class="step">
+        <span class="step-num">1</span>
+        <span class="step-text">اضغط على زر المشاركة <strong style="font-size:20px">⎋</strong> في أسفل Safari</span>
+      </div>
+      <div class="step">
+        <span class="step-num">2</span>
+        <span class="step-text">اختر <strong>"إضافة إلى الشاشة الرئيسية"</strong></span>
+      </div>
+      <div class="step">
+        <span class="step-num">3</span>
+        <span class="step-text">اضغط <strong>"إضافة"</strong> في الأعلى</span>
+      </div>
+      <button class="btn btn-primary" style="margin-top: 20px" onclick="document.getElementById('iosInstallGuide').style.display='none'">فهمت! ✅</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // ===== App State =====
+    const state = {
+      socket: null,
+      peerConnection: null,
+      localStream: null,
+      roomCode: null,
+      isMuted: false,
+      isSpeaker: true,
+      callStartTime: null,
+      timerInterval: null,
+      audioContext: null,
+      analyser: null,
+      animationFrame: null,
+      deferredPrompt: null,
+    };
+
+    // ===== DOM Elements =====
+    const screens = {
+      join: document.getElementById('joinScreen'),
+      waiting: document.getElementById('waitingScreen'),
+      call: document.getElementById('callScreen'),
+    };
+
+    const els = {
+      roomCodeInput: document.getElementById('roomCodeInput'),
+      createRoomBtn: document.getElementById('createRoomBtn'),
+      joinRoomBtn: document.getElementById('joinRoomBtn'),
+      displayRoomCode: document.getElementById('displayRoomCode'),
+      copyCodeBtn: document.getElementById('copyCodeBtn'),
+      copyLinkBtn: document.getElementById('copyLinkBtn'),
+      shareBtn: document.getElementById('shareBtn'),
+      shareLink: document.getElementById('shareLink'),
+      cancelWaitBtn: document.getElementById('cancelWaitBtn'),
+      callTimer: document.getElementById('callTimer'),
+      muteBtn: document.getElementById('muteBtn'),
+      endCallBtn: document.getElementById('endCallBtn'),
+      speakerBtn: document.getElementById('speakerBtn'),
+      audioVisualizer: document.getElementById('audioVisualizer'),
+      peerMutedIndicator: document.getElementById('peerMutedIndicator'),
+      qualityIndicator: document.getElementById('qualityIndicator'),
+      qualityText: document.getElementById('qualityText'),
+      toast: document.getElementById('toast'),
+      installBanner: document.getElementById('installBanner'),
+      installAcceptBtn: document.getElementById('installAcceptBtn'),
+      installDismissBtn: document.getElementById('installDismissBtn'),
+      showInstallBtn: document.getElementById('showInstallBtn'),
+      iosInstallGuide: document.getElementById('iosInstallGuide'),
+    };
+
+    // ===== Utility =====
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+      els.qualityIndicator.style.display = name === 'call' ? 'flex' : 'none';
+    }
+
+    function showToast(msg, duration = 3000) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      setTimeout(() => els.toast.classList.remove('show'), duration);
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // ===== PWA Install =====
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredPrompt = e;
+      setTimeout(() => {
+        if (!window.matchMedia('(display-mode: standalone)').matches) {
+          els.installBanner.style.display = 'block';
+          els.showInstallBtn.style.display = 'flex';
+        }
+      }, 3000);
+    });
+
+    els.installAcceptBtn.addEventListener('click', async () => {
+      if (state.deferredPrompt) {
+        state.deferredPrompt.prompt();
+        const { outcome } = await state.deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('جارٍ تثبيت التطبيق... ✅');
+        }
+        state.deferredPrompt = null;
+        els.installBanner.style.display = 'none';
+      }
+    });
+
+    els.installDismissBtn.addEventListener('click', () => {
+      els.installBanner.style.display = 'none';
+    });
+
+    els.showInstallBtn.addEventListener('click', () => {
+      if (state.deferredPrompt) {
+        els.installBanner.style.display = 'block';
+      } else if (isIOS()) {
+        els.iosInstallGuide.style.display = 'flex';
+      }
+    });
+
+    function isIOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.navigator.standalone === true;
+    }
+
+    // Show iOS install button
+    if (isIOS() && !isStandalone()) {
+      els.showInstallBtn.style.display = 'flex';
+      setTimeout(() => {
+        els.iosInstallGuide.style.display = 'flex';
+      }, 5000);
+    }
+
+    // ===== URL Room Code =====
+    function checkUrlForRoom() {
+      const params = new URLSearchParams(window.location.search);
+      const room = params.get('room');
+      if (room && /^[A-F0-9]{6}$/i.test(room)) {
+        els.roomCodeInput.value = room.toUpperCase();
+        setTimeout(() => joinRoom(room.toUpperCase()), 500);
+      }
+    }
+
+    // ===== Socket Connection =====
+    function initSocket() {
+      state.socket = io();
+
+      state.socket.on('waiting-for-peer', () => {
+        showScreen('waiting');
+        els.displayRoomCode.textContent = state.roomCode;
+        const link = `${window.location.origin}?room=${state.roomCode}`;
+        els.shareLink.textContent = link;
+      });
+
+      state.socket.on('room-ready', () => {
+        showToast('صديقك انضم! جارٍ بدء المكالمة...');
+      });
+
+      state.socket.on('initiate-call', async () => {
+        await startCall(true);
+      });
+
+      state.socket.on('offer', async (data) => {
+        await startCall(false);
+        await state.peerConnection.setRemoteDescription(new RTCSessionDescription(data));
+        const answer = await state.peerConnection.createAnswer();
+        await state.peerConnection.setLocalDescription(answer);
+        state.socket.emit('answer', answer);
+      });
+
+      state.socket.on('answer', async (data) => {
+        await state.peerConnection.setRemoteDescription(new RTCSessionDescription(data));
+      });
+
+      state.socket.on('ice-candidate', async (data) => {
+        if (state.peerConnection) {
+          try {
+            await state.peerConnection.addIceCandidate(new RTCIceCandidate(data));
+          } catch (e) {
+            console.error('ICE candidate error:', e);
+          }
+        }
+      });
+
+      state.socket.on('peer-mute-status', (isMuted) => {
+        els.peerMutedIndicator.style.display = isMuted ? 'flex' : 'none';
+      });
+
+      state.socket.on('peer-disconnected', () => {
+        showToast('صديقك قطع الاتصال');
+        endCall();
+      });
+
+      state.socket.on('room-full', () => {
+        showToast('الغرفة ممتلئة! (شخصين فقط)');
+        showScreen('join');
+      });
+    }
+
+    // ===== WebRTC =====
+    function getRTCConfig() {
+      return {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+        ]
+      };
+    }
+
+    async function getAudioStream() {
+      const constraints = {
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          sampleRate: 48000,
+          sampleSize: 16,
+          channelCount: 1,
+        },
+        video: false,
+      };
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        console.error('Mic error:', err);
+        showToast('يرجى السماح بالوصول للميكروفون');
+        throw err;
+      }
+    }
+
+    async function startCall(isInitiator) {
+      try {
+        state.localStream = await getAudioStream();
+        state.peerConnection = new RTCPeerConnection(getRTCConfig());
+
+        state.localStream.getTracks().forEach(track => {
+          state.peerConnection.addTrack(track, state.localStream);
+        });
+
+        state.peerConnection.ontrack = (event) => {
+          const audio = new Audio();
+          audio.srcObject = event.streams[0];
+          audio.autoplay = true;
+          audio.setAttribute('playsinline', '');
+          audio.play().catch(() => {
+            document.addEventListener('touchstart', () => audio.play(), { once: true });
+          });
+
+          showScreen('call');
+          startTimer();
+          setupAudioVisualizer(event.streams[0]);
+          requestWakeLock();
+        };
+
+        state.peerConnection.onicecandidate = (event) => {
+          if (event.candidate) {
+            state.socket.emit('ice-candidate', event.candidate);
+          }
+        };
+
+        state.peerConnection.onconnectionstatechange = () => {
+          const cs = state.peerConnection.connectionState;
+          if (cs === 'disconnected' || cs === 'failed') {
+            showToast('انقطع الاتصال...');
+            endCall();
+          }
+        };
+
+        if (isInitiator) {
+          const offer = await state.peerConnection.createOffer();
+          offer.sdp = preferOpusHighQuality(offer.sdp);
+          await state.peerConnection.setLocalDescription(offer);
+          state.socket.emit('offer', offer);
+        }
+      } catch (err) {
+        console.error('Call error:', err);
+        showToast('حدث خطأ في بدء المكالمة');
+      }
+    }
+
+    function preferOpusHighQuality(sdp) {
+      sdp = sdp.replace(
+        /a=fmtp:111 /g,
+        'a=fmtp:111 maxaveragebitrate=510000;stereo=0;sprop-stereo=0;useinbandfec=1;usedtx=0;'
+      );
+      if (!sdp.includes('maxaveragebitrate')) {
+        sdp = sdp.replace(
+          /(a=rtpmap:\d+ opus\/48000\/2)/g,
+          '$1\r\na=fmtp:111 minptime=10;maxaveragebitrate=510000;useinbandfec=1;usedtx=0'
+        );
+      }
+      return sdp;
+    }
+
+    // ===== Audio Visualizer =====
+    function setupAudioVisualizer(stream) {
+      try {
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        state.analyser = state.audioContext.createAnalyser();
+        state.analyser.fftSize = 64;
+        const source = state.audioContext.createMediaStreamSource(stream);
+        source.connect(state.analyser);
+
+        const bars = els.audioVisualizer.querySelectorAll('.viz-bar');
+        const dataArray = new Uint8Array(state.analyser.frequencyBinCount);
+
+        function animate() {
+          state.analyser.getByteFrequencyData(dataArray);
+          bars.forEach((bar, i) => {
+            const val = dataArray[i * 2] || 0;
+            const h = Math.max(6, (val / 255) * 65);
+            bar.style.height = `${h}px`;
+          });
+          state.animationFrame = requestAnimationFrame(animate);
+        }
+        animate();
+      } catch (e) {
+        console.warn('Visualizer error:', e);
+      }
+    }
+
+    // ===== Timer =====
+    function startTimer() {
+      state.callStartTime = Date.now();
+      state.timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - state.callStartTime) / 1000);
+        els.callTimer.textContent = formatTime(elapsed);
+      }, 1000);
+    }
+
+    // ===== Room Functions =====
+    async function createRoom() {
+      try {
+        const res = await fetch('/api/new-room');
+        const data = await res.json();
+        state.roomCode = data.roomCode;
+        state.socket.emit('join-room', state.roomCode);
+      } catch (err) {
+        showToast('خطأ في إنشاء الغرفة');
+      }
+    }
+
+    function joinRoom(code) {
+      const roomCode = (code || els.roomCodeInput.value).trim().toUpperCase();
+      if (!roomCode || roomCode.length < 4) {
+        showToast('أدخل كود صحيح');
+        return;
+      }
+      state.roomCode = roomCode;
+      state.socket.emit('join-room', roomCode);
+    }
+
+    // ===== End Call =====
+    function endCall() {
+      if (state.peerConnection) { state.peerConnection.close(); state.peerConnection = null; }
+      if (state.localStream) { state.localStream.getTracks().forEach(t => t.stop()); state.localStream = null; }
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+      if (state.animationFrame) { cancelAnimationFrame(state.animationFrame); }
+      if (state.audioContext) { state.audioContext.close(); state.audioContext = null; }
+
+      state.isMuted = false;
+      els.muteBtn.classList.remove('muted-state');
+      els.muteBtn.textContent = '🎤';
+      els.peerMutedIndicator.style.display = 'none';
+      els.callTimer.textContent = '00:00';
+      showScreen('join');
+      releaseWakeLock();
+    }
+
+    // ===== Wake Lock =====
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    }
+
+    // ===== Event Listeners =====
+    els.createRoomBtn.addEventListener('click', createRoom);
+    els.joinRoomBtn.addEventListener('click', () => joinRoom());
+    els.roomCodeInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') joinRoom(); });
+
+    els.copyCodeBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(state.roomCode).then(() => showToast('تم نسخ الكود ✅'));
+    });
+
+    els.copyLinkBtn.addEventListener('click', () => {
+      const link = `${window.location.origin}?room=${state.roomCode}`;
+      navigator.clipboard.writeText(link).then(() => showToast('تم نسخ الرابط ✅'));
+    });
+
+    els.shareBtn.addEventListener('click', async () => {
+      const link = `${window.location.origin}?room=${state.roomCode}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'VoiceConnect - اتصال صوتي',
+            text: `انضم لمكالمتي الصوتية! كود الغرفة: ${state.roomCode}`,
+            url: link,
+          });
+        } catch (e) {}
+      } else {
+        navigator.clipboard.writeText(link).then(() => showToast('تم نسخ الرابط ✅'));
+      }
+    });
+
+    els.cancelWaitBtn.addEventListener('click', () => {
+      state.socket.disconnect();
+      state.socket.connect();
+      showScreen('join');
+    });
+
+    els.muteBtn.addEventListener('click', () => {
+      state.isMuted = !state.isMuted;
+      if (state.localStream) {
+        state.localStream.getAudioTracks().forEach(track => { track.enabled = !state.isMuted; });
+      }
+      els.muteBtn.classList.toggle('muted-state', state.isMuted);
+      els.muteBtn.textContent = state.isMuted ? '🔇' : '🎤';
+      state.socket.emit('mute-status', state.isMuted);
+      showToast(state.isMuted ? 'تم كتم الميكروفون' : 'تم تشغيل الميكروفون');
+    });
+
+    els.endCallBtn.addEventListener('click', () => {
+      state.socket.disconnect();
+      endCall();
+      state.socket.connect();
+      showToast('تم إنهاء المكالمة');
+    });
+
+    els.speakerBtn.addEventListener('click', () => {
+      state.isSpeaker = !state.isSpeaker;
+      els.speakerBtn.classList.toggle('active-state', state.isSpeaker);
+      showToast(state.isSpeaker ? 'مكبر الصوت مُفعّل' : 'مكبر الصوت معطّل');
+    });
+
+    // ===== Service Worker Registration =====
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').then(() => {
+        console.log('SW registered');
+      }).catch(err => console.warn('SW registration failed:', err));
+    }
+
+    // ===== Initialize =====
+    initSocket();
+    checkUrlForRoom();
+  </script>
+</body>
+</html>
